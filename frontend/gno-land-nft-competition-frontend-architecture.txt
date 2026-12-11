@@ -1,0 +1,212 @@
+TEC H N I CA L D ES I G N & A RC H I TEC TU R E S PEC I F I CAT I O N
+
+Gno.land 3-in-1 NFT Competition Platform:
+Frontend Implementation Guide
+Client-side architecture, RPC query patterns, Adena Wallet integration, and real-time UX loops for
+Instant Win, Rarity Race, and Grand Raffle mechanics.
+
+Architectural Recommendation: Build a dedicated Next.js (App Router) or Vite + React TypeScript
+web application powered by @gnolang/gno-js-client for querying on-chain Realm state and @adenawallet/sdk for signing mint and prize-claim transactions. Maintain Gno's native Render() Markdown
+
+interface as a trustless on-chain audit fallback.
+
+1. Core Frontend Technology Stack
+While Gno.land natively renders Markdown interfaces via gnoweb , a multi-stage gamified mint requires live
+prize-pool tickers, instant-win reveal animations, and interactive trait-set trackers that static Markdown cannot
+provide.
+Layer
+
+Recommended Tooling
+
+Role in Competition Frontend
+
+UI Framework
+
+Next.js (App Router) or Vite + React
+(TypeScript)
+
+Component-driven architecture, client-side
+routing, and type-safe parsing of Gno Realm
+responses.
+
+Chain Reads (ABCI)
+
+@gnolang/gno-js-client
+
+Executes read-only vm/qeval and vm/
+
+( GnoJSONRPCProvider )
+
+qrender queries against Gno RPC nodes
+
+without requiring a wallet connection.
+@adena-wallet/sdk /
+
+Connects user accounts, attaches exact
+
+window.adena
+
+ugnot mint fees, and broadcasts MsgCall
+transactions.
+
+State & Polling
+
+TanStack Query (React Query)
+
+Polls live prize pools and remaining supply
+every 3–5 seconds with automatic caching
+and background refetching.
+
+Metadata Storage
+
+IPFS Gateway (Pinata / Cloudflare)
+
+Serves unrevealed mystery-box assets prereveal and full JSON trait attributes postreveal.
+
+Wallet & Signing
+
+2. End-to-End Frontend Data & Transaction Flow
+The frontend separates read operations (unauthenticated ABCI queries) from write operations (wallet-signed
+transactions) to ensure visitors can monitor live prize pools before connecting a wallet.
+
+Gno.land 3-in-1 NFT Competition Platform | Frontend Design & Architecture
+
+Page 1 of 3
+
+React / Next.js Frontend Client
+
+Gno.land Blockchain (RPC & Realm)
+JSON-RPC
+
+TanStack Query + gno-js-client
+
+ABCI Query Endpoints
+
+Polls Pools, Supply & Reveal Status (3-5s)
+
+vm/qeval & vm/qrender (Read-Only)
+
+Broadcast Tx
+
+Adena Wallet SDK Integration
+
+Competition GRC721 Realm
+Splits ugnot, Rolls Instant Win, Emits Events
+
+Signs MsgCall: Mint() / ClaimSetPrize()
+
+DeliverTx Events
+
+Tx Event & Reveal Parser
+
+IPFS Metadata & Artwork Gateway
+
+Fetch URI
+
+Triggers Instant-Win Modal & Trait Matcher
+
+Serves Mystery Box (Pre-Reveal) / Traits (Post-Reveal)
+
+Figure 1: Separation of unauthenticated ABCI state polling, Adena transaction signing, DeliverTx event parsing, and IPFS
+metadata resolution.
+
+3. Core UI Modules & User Experience Loops
+Structure the user interface into four dedicated modules corresponding to each competition mechanic so
+participants can track progress and rewards in real time.
+UI Module
+
+Gno Realm Data Source
+
+User Action & Interactive Feedback
+
+1. Live Prize Ticker
+
+GetPoolBalances() via
+
+Displays real-time GNOT totals across the Instant
+Win (25%), Rarity Race (25%), and Grand Raffle
+(30%) buckets, updating automatically as new mints
+occur.
+
+gno-js-client
+
+2. Mint & Instant Win
+Modal
+
+3. My NFTs & Rarity
+Set Tracker
+
+AdenaSDK.DoContract()
+
+Validates maxPerWallet allowance, attaches exact
+
+calling Mint()
+
+ugnot coins, and parses immediate transaction
+events to trigger a Winner / Try Again reveal modal.
+
+GetTokensByOwner(addr)
+
+Renders owned tokens (mystery box pre-reveal; full
+traits post-reveal). Automatically scans owned traits
+
++ IPFS JSON
+
+against winning Rarity Race combinations (e.g., 2/3
+traits collected) and activates a Claim Set Prize
+button upon completion.
+4. Grand Raffle &
+Proof Verifier
+
+GetRaffleStatus() &
+Render("history")
+
+Shows remaining supply/block countdown, publishes
+the pre-committed SHA-256 seed hash prior to draw,
+and provides a client-side verifier once the secret
+seed is revealed.
+
+4. Gno-Specific Frontend Engineering Considerations
+Building a decentralized frontend on Gno.land differs from EVM dApps in how events, contract state, and
+fallback interfaces operate:
+
+Gno.land 3-in-1 NFT Competition Platform | Frontend Design & Architecture
+
+Page 2 of 3
+
+A. Synchronous DeliverTx Event Parsing (No Indexer Delay)
+Unlike EVM frontends that rely on external subgraphs or log polling, Gno Realm calls return direct execution output
+and emitted Gno events inside the broadcast response ( deliver_tx.ResponseBase.Data / events array).
+Parse this payload immediately after Mint() resolves so instant-win payouts animate within seconds of block
+confirmation.
+
+B. Blind Mint vs. Delayed Reveal State Machine
+To prevent metadata sniping during the Rarity Race, the frontend must inspect the Realm's boolean isRevealed
+flag on load. While false , display a uniform unrevealed placeholder card and lock the trait-matcher UI into
+"Mystery Mode." Once isRevealed flips to true , apply the on-chain reveal offset to map each tokenID to its
+true IPFS metadata file.
+
+C. Graceful gnoweb Parity & Trustless Verification
+Expose clean URL routes inside the Realm's native Render(path string) function (e.g., /pools , /
+winners , and /rules ) and link directly to them from the frontend footer. This allows users to independently
+
+verify escrow balances and draw proofs directly on gno.land without trusting your web server.
+
+5. Recommended Project Directory Structure
+Organize the frontend codebase cleanly to isolate Gno RPC transport logic from UI components:
+• src/lib/gnoClient.ts — Initializes GnoJSONRPCProvider and wraps vm/qeval calls for pool
+balances, user token IDs, and raffle status.
+• src/lib/adena.ts — Handles Adena Wallet detection, network verification, MsgCall payload
+construction, and DeliverTx event decoding.
+• src/hooks/useCompetitionState.ts — TanStack Query hooks managing polling intervals and
+automatic cache invalidation after mint or claim transactions.
+• src/utils/rarityMatcher.ts — Client-side trait evaluator that compares a user's revealed NFT
+metadata against winning Rarity Race sets.
+• src/components/ — Modular UI views ( PrizeTicker.tsx , MintCard.tsx , InstantWinModal.tsx ,
+RarityTracker.tsx , RaffleVerifier.tsx ).
+
+Gno.land 3-in-1 NFT Competition Platform | Frontend Design & Architecture
+
+Page 3 of 3
+
+

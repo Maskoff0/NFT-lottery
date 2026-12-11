@@ -1,0 +1,28 @@
+{
+  "name": "nft-gambling-mcp-server",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Read-only MCP server for introspecting the NFT Gambling codebase",
+  "main": "dist/index.js",
+  "type": "module",
+  "scripts": {
+    "dev": "tsx src/index.ts",
+    "build": "tsc",
+    "start": "node dist/index.js"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.32.2",
+    "zod": "^3.22.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22.20.8",
+    "tsx": "^4.0.0",
+    "typescript": "^5.0.0"
+  },
+  "scripts": {
+    "dev": "tsx src/index.ts",
+    "build": "tsc",
+    "start": "node dist/index.js",
+    "postinstall": "node -e \"const fs=require('fs');const p='node_modules/@modelcontextprotocol/sdk/package.json';const j=JSON.parse(fs.readFileSync(p,'utf8'));j.exports['./server/mcp']={types:'./dist/esm/server/mcp.d.ts',import:'./dist/esm/server/mcp.js',require:'./dist/cjs/server/mcp.js'};j.exports['./server/stdio']={types:'./dist/esm/server/stdio.d.ts',import:'./dist/esm/server/stdio.js',require:'./dist/cjs/server/stdio.js'};fs.writeFileSync(p,JSON.stringify(j,null,2));console.log('Patched SDK exports')\""
+  }
+}

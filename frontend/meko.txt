@@ -1,0 +1,13 @@
+    "meko-analyst-copilot": {
+      "command": "E:\\meko hackthon\\.venv\\Scripts\\python.exe",
+      "args": [
+        "-m",
+        "fraud_detection.mcp_server"
+      ],
+      "cwd": "E:\\meko hackthon",
+      "env": {
+        "MEKO_API_KEY": "mko_tkn_hqe2w4v6x6f6uo3edk73jpvs55u3n6qahbtjusa",
+        "MEKO_DATAPACK_ID": "af60be6d-60a9-42fc-8301-b91507178d0b",
+        "SHADOW": "true"
+      }
+    }

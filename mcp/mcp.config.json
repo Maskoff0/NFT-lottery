@@ -1,0 +1,11 @@
+{
+  "servers": {
+    "nft-gambling-codebase": {
+      "command": "npx",
+      "args": ["tsx", "E:/NFTgambling/mcp/src/index.ts"],
+      "env": {
+        "MCP_REPO_ROOT": "E:/NFTgambling"
+      }
+    }
+  }
+}

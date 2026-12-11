@@ -1,0 +1,162 @@
+Gamified NFT Mint & Competition Platform
+System Design, Smart Contract Architecture & Execution Flow on Gno.land
+
+Architectural Core: Deploy a multi-stage GRC721 Realm in Gno that splits every GNOT mint fee into three
+automated prize buckets—Instant Win, Rarity Hunt, and Final Raffle—powered by a blind metadata reveal
+and a commit-reveal randomness scheme.
+
+1. Three-in-One Competition Architecture
+Combining three distinct competition mechanics into a single pre-made NFT drop maximizes mint velocity,
+incentivizes secondary market trading, and maintains user engagement from the first mint until sell-out. Every
+incoming mint fee (denominated in ugnot ) is split atomically inside the Realm's Mint() function into four
+isolated balances: Treasury/Creator (20%), Instant Win Pool (25%), Rarity Hunt Pool (25%), and Grand Raffle
+Pool (30%).
+Competition
+Layer
+
+Trigger
+Timing
+
+1. Instant Win
+(25% of Pool)
+
+2. Rarity Race
+(25% of Pool)
+
+Mechanic with Pre-Made NFTs
+
+Winner Payout Execution
+
+During Mint
+Transaction
+
+Each mint evaluates a bounded
+pseudo-random roll. If the roll hits a
+target threshold (e.g., 1 in 20 odds),
+the minter wins an immediate microprize from the Instant Pool.
+
+Immediate transfer via
+
+Mid-Drop /
+Post-Reveal
+
+Pre-made artwork contains hidden
+"Golden Ticket" traits or specific trait
+
+User invokes
+
+combinations (e.g., Fire + Ice +
+Void). The first wallet to collect a
+complete set wins.
+3. Grand Raffle
+(30% of Pool)
+
+Sold Out or
+Timer Expiry
+
+Every minted tokenID acts as a
+raffle ticket. Once TotalSupply
+== MaxSupply or block height
+
+std.GetBanker().SendCoins()
+within the same transaction or queued
+claim balance.
+
+ClaimSetPrize(tokenIDs) ; Realm
+verifies caller ownership and on-chain
+trait hashes before payout.
+
+Verified owner of the winning tokenID
+claims the accumulated Grand Raffle
+Pool.
+
+passes endBlock , 1–3 winning
+IDs are drawn.
+
+2. End-to-End Execution Flow Chart
+The diagram below illustrates how user funds, GRC721 minting, prize bucket routing, and all three competition
+branches interact on-chain within the Gno Realm.
+
+Gno.land Gamified NFT Platform — System Design & Architecture
+
+Page 1 of 4
+
+Gno.land Gamified NFT Platform — System Design & Architecture
+
+Page 2 of 4
+
+3. Gno.land Tech Stack & Ecosystem Integration
+Unlike EVM chains that rely on Solidity and external oracle networks, Gno.land executes deterministic Go code
+directly on-chain as stateful Realms and supports native Markdown rendering directly from contract state.
+• NFT Token Standard: Import the official gno.land/p/nt/grc721/v0 package to manage token ownership,
+approvals, metadata URIs, and safe transfers.
+• Native Currency & Escrow: Use Gno's std package ( std.GetOrigSend() and std.GetBanker() ) to
+validate incoming ugnot payments and custody all three prize pools securely inside the Realm's address.
+• Frontend & Wallet Connectivity: Build the web interface in Next.js/React and integrate Adena Wallet (the
+primary browser extension wallet for Gno.land) to sign MsgCall transactions.
+• Local Testing & Prototyping: Validate smart contract logic and edge cases locally using gno test via the
+Gno CLI, or prototype interactively in Gno Playground.
+
+4. Security Architecture: Randomness & Anti-Sniping
+Because Gno Realms are completely open-source and deterministic, two primary attack vectors must be mitigated
+at the protocol level to ensure a fair competition:
+A. Preventing Metadata Sniping (Blind Mint + Delayed Reveal)
+The Vulnerability: If pre-made metadata or trait mappings are hardcoded or published to IPFS before
+minting concludes, bots will inspect state and time their transactions to mint the exact tokenID containing
+winning Rarity Race traits.
+The Solution: Publish only a cryptographic SHA-256 provenance hash of the full collection before launch.
+Mint tokenID s sequentially with placeholder blind URIs. Once the collection sells out (or reaches a reveal
+block), reveal the base URI and apply an unpredictable offset shift so trait assignments cannot be predicted
+in advance.
+
+B. Verifiable Randomness Without Oracles (Commit-Reveal Scheme)
+The Vulnerability: Relying solely on std.GetHeight() or block timestamps allows block proposers or
+sophisticated users to manipulate transaction timing to win the Instant Lottery or Grand Raffle.
+The Solution: Implement a two-step Commit-Reveal protocol for the Grand Raffle. Before the mint closes,
+the deployer commits sha256(secretSeed) on-chain. After the final mint completes, the deployer submits
+secretSeed ; the Realm verifies the hash match and combines the seed with the final block height and total
+supply to derive the winning tokenID deterministically.
+
+C. Whale & Sybil Mitigation
+Enforce a strict maxPerWallet mapping inside nft.gno so a single address cannot sweep the supply
+when the prize pool becomes positive expected value (+EV). Pair this with optional backend signature gating
+(CAPTCHA verification) for high-demand drops.
+
+5. Modular Gno Realm File Structure
+Structure the smart contract package into clean, maintainable .gno source files alongside comprehensive unit
+tests:
+
+Gno.land Gamified NFT Platform — System Design & Architecture
+
+Page 3 of 4
+
+File Name
+
+Core Responsibilities & Exported Functions
+
+nft.gno
+
+Wraps grc721 , manages collection supply caps, enforces maxPerWallet , executes
+Mint() , and splits incoming ugnot into the four accounting buckets.
+
+competition.gno
+
+Manages prize pool balances, runs the instant-win roll, validates trait-set ownership in
+ClaimSetPrize() , and executes CommitSeed() / RevealAndDraw() for the
+Grand Raffle.
+
+render.gno
+
+Implements Render(path string) string to serve a live on-chain Markdown
+dashboard showing real-time GNOT pool sizes, recent instant winners, claimed sets, and
+raffle countdowns directly on gno.land .
+
+competition_test.gno
+
+Unit and integration tests using Gno's testing framework to verify fee splits, escrow
+solvency, commit-reveal hash checks, and edge cases around refunds or tie-breakers.
+
+Gno.land Gamified NFT Platform — System Design & Architecture
+
+Page 4 of 4
+
