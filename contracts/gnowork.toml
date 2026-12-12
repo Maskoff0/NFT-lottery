@@ -1,0 +1,13 @@
+files = [
+  "state.gno",
+  "nft.gno",
+  "marketplace.gno",
+  "mint.gno",
+  "raffle.gno",
+  "rarity.gno",
+  "instantwin.gno",
+  "render.gno",
+  "competition.gno",
+  "reveal.gno",
+  "queries.gno",
+]
